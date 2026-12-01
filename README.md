@@ -81,7 +81,7 @@ Cloudflare's free plan covers this. If the game ever gets very busy, Cloudflare 
 
 ### How online play works
 - **Find players:** tap a level and the game matches you with anyone else waiting for the same type and level. "Up to 4" starts with 2 or 3 people if no fourth shows up within about 20 seconds.
-- **Play friends:** tap a level to get a 5-letter code. Friends tap **Online → Play friends**, type the code and tap **Join**. In "Up to 4", the host can tap **Start now** once 2 or more are in.
+- **Play friends:** each player has their own **friend code**, shown under Play friends. The game makes one the first time, and it stays the same on that phone. Players can type their own instead (4 to 8 letters or numbers) or tap **New** for a fresh one. Tapping a level opens a game with your code; **Copy invite** copies a message with the code to paste into a text. Friends tap **Online → Play friends**, type the code under "Or join a friend" and tap **Join**. In "Up to 4", the host can tap **Start now** once 2 or more are in. If someone else is already using the same code for a game at that moment, the game says so; tap **New** or wait a minute.
 - **Rules:** everyone gets the same word at the same time and has 15 seconds. A right answer is +1, and the fastest right answer is +2. A wrong answer or running out of time is a miss, and 3 misses puts you out (you can keep watching). The first player to 10 points wins (first team to 15 in 2 on 2, with both players' points added together), or the last one left wins.
 - **Leaving:** if someone leaves or loses their connection, they're out and the others keep playing.
 - There's no chat. Players only see each other's names and scores.

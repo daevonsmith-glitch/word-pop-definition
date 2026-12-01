@@ -86,6 +86,8 @@
   }
   #onlineBox .oin, .orow .oin { width:100%; box-sizing:border-box; border:0; border-radius:12px; padding:10px 12px; font:inherit; font-size:18px; font-weight:700; margin:6px 0; background:rgba(255,255,255,.92); color:#2a1a5e; -webkit-user-select:text; user-select:text; }
   .orow { display:flex; gap:8px; align-items:center; } .orow .oin { flex:1; min-width:0; text-transform:uppercase; letter-spacing:2px; }
+  .olabel { text-align:left; font-size:14px; font-weight:800; color:var(--soft); margin:8px 2px -2px; }
+  .oin.ocode { font-size:20px; letter-spacing:4px; }
   .orow .big { width:auto; margin:6px 0; padding:10px 18px; font-size:18px; }
   #wait { position:fixed; inset:0; z-index:26; display:none; align-items:center; justify-content:center; background:rgba(15,10,40,.8); backdrop-filter:blur(4px); overflow:auto; }
   #wait.show { display:flex; }
@@ -129,7 +131,12 @@
       <div class="seg" id="oKindSeg"><button data-okind="find" class="on">Find players</button><button data-okind="friends">Play friends</button></div>
       <div class="seg" id="oTypeSeg"><button data-otype="1v1" class="on">1 on 1</button><button data-otype="2v2">2 on 2</button><button data-otype="ffa">Up to 4</button></div>
       <input id="oName" class="oin" maxlength="12" placeholder="Your name (other players see it)" autocomplete="off" autocapitalize="words">
-      <div class="orow" id="oJoinRow" hidden><input id="oCode" class="oin" maxlength="6" placeholder="Friend's code" autocomplete="off" autocapitalize="characters"><button class="big" id="oJoin" style="background:#c7d2fe">Join</button></div>
+      <div id="oFriendBox" hidden>
+        <div class="olabel">Your friend code</div>
+        <div class="orow"><input id="oMyCode" class="oin ocode" maxlength="8" autocomplete="off" autocapitalize="characters" aria-label="Your friend code"><button class="big" id="oNewCode" style="background:#fde68a">New</button></div>
+        <div class="olabel">Or join a friend</div>
+        <div class="orow" id="oJoinRow"><input id="oCode" class="oin ocode" maxlength="8" placeholder="Their code" autocomplete="off" autocapitalize="characters"><button class="big" id="oJoin" style="background:#c7d2fe">Join</button></div>
+      </div>
     </div>
     <p id="modeNote"></p>
     <button class="big" style="background:#a7f3d0" data-lvl="0">Easy<small>everyday words</small></button>
@@ -159,6 +166,7 @@
     <h1 id="wTitle" style="font-size:30px"></h1>
     <p id="wText"></p>
     <div id="wCode" class="wcode hide"></div>
+    <button class="big hide" id="wCopy" style="background:#fde68a;font-size:17px">Copy invite to send</button>
     <div id="wList"></div>
     <button class="big hide" id="wStart" style="background:#a7f3d0">Start now</button>
     <button class="big" id="wCancel" style="background:#c7d2fe;font-size:18px">Cancel</button>
@@ -574,6 +582,13 @@ function myName(){
   try{ localStorage.setItem("wpd_name", n); }catch(e){}
   return n || "Player";
 }
+const cleanCode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+function myCode(){
+  let c = cleanCode($("oMyCode").value);
+  if(c.length < 4){ c = newRoomCode(); $("oMyCode").value = c; }
+  try{ localStorage.setItem("wpd_code", c); }catch(e){}
+  return c;
+}
 function newRoomCode(){ const L = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return Array.from({length:5}, () => L[Math.floor(Math.random()*L.length)]).join(""); }
 
 function onlineClose(){
@@ -603,6 +618,7 @@ function showWait(title, text, opts = {}){
   $("wTitle").textContent = title;
   $("wText").textContent = text || "";
   $("wCode").textContent = opts.code || ""; $("wCode").classList.toggle("hide", !opts.code);
+  $("wCopy").classList.toggle("hide", !opts.code); $("wCopy").textContent = "Copy invite to send";
   $("wList").innerHTML = opts.list || "";
   $("wStart").classList.toggle("hide", !opts.start);
   $("wCancel").textContent = opts.cancel || "Cancel";
@@ -626,13 +642,13 @@ function onlineFind(){
 }
 function onlineCreate(){
   ON.last = { kind:"friends", type:ON.type, level:ON.level };
-  ON.quick = false; ON.code = newRoomCode();
+  ON.quick = false; ON.code = myCode();
   showWait("Starting your game…", "");
   onlineConnect(`/room/${ON.code}?create=1&mode=${ON.type}&level=${ON.level}&name=${encodeURIComponent(myName())}`);
 }
 function onlineJoin(){
   if(!onlineServer()) return showWait("Online play isn't switched on yet", "The online server hasn't been set up for this copy of the game.", { cancel:"Back" });
-  const code = ($("oCode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const code = cleanCode($("oCode").value);
   if(code.length < 4) { $("oCode").focus(); return; }
   ON.last = { kind:"join" }; ON.quick = false; ON.code = code;
   showWait("Joining…", `Game ${code}`);
@@ -806,12 +822,12 @@ function onlineAgain(){
 }
 
 function setOnlineType(t){ ON.type = t; document.querySelectorAll("#oTypeSeg button").forEach(b => b.classList.toggle("on", b.dataset.otype === t)); onlineNote(); }
-function setOnlineKind(k){ ON.kind = k; document.querySelectorAll("#oKindSeg button").forEach(b => b.classList.toggle("on", b.dataset.okind === k)); $("oJoinRow").hidden = k !== "friends"; onlineNote(); }
+function setOnlineKind(k){ ON.kind = k; document.querySelectorAll("#oKindSeg button").forEach(b => b.classList.toggle("on", b.dataset.okind === k)); $("oFriendBox").hidden = k !== "friends"; onlineNote(); }
 function onlineNote(){
   if(mode !== "online") return;
   $("modeNote").textContent = !onlineServer() ? "Online play isn't switched on in this copy of the game yet."
     : ON.kind === "find" ? `Tap a level to play ${OTYPES[ON.type]} against anyone online with the app.`
-    : `Tap a level to start a private ${OTYPES[ON.type]} game and get a code for your friends, or join a friend's game with their code.`;
+    : `Tap a level to open a private ${OTYPES[ON.type]} game with your code, then send the code to your friends. Change it to anything you like (4 to 8 letters or numbers), or tap New.`;
 }
 
 /* ---------- menu ---------- */
@@ -853,7 +869,18 @@ $("againBtn").onclick = ()=>{ audio(); Speech.unlock(); if(mode === "online") re
 $("wCancel").onclick = onlineCancel;
 $("wStart").onclick = ()=>{ if(ON.ws) ON.ws.send(JSON.stringify({ t:"start" })); $("wStart").classList.add("hide"); };
 $("oJoin").onclick = ()=>{ audio(); Speech.unlock(); onlineJoin(); };
-$("oCode").addEventListener("input", ()=>{ $("oCode").value = $("oCode").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+$("oCode").addEventListener("input", ()=>{ $("oCode").value = cleanCode($("oCode").value); });
+$("oMyCode").addEventListener("input", ()=>{ $("oMyCode").value = cleanCode($("oMyCode").value); if($("oMyCode").value.length >= 4) try{ localStorage.setItem("wpd_code", $("oMyCode").value); }catch(e){} });
+$("oMyCode").addEventListener("blur", myCode);
+$("oNewCode").onclick = ()=>{ $("oMyCode").value = newRoomCode(); myCode(); };
+try{ $("oMyCode").value = cleanCode(localStorage.getItem("wpd_code")); }catch(e){}
+if(cleanCode($("oMyCode").value).length < 4) $("oMyCode").value = newRoomCode();
+$("wCopy").onclick = ()=>{
+  const code = $("wCode").textContent;
+  const text = `Play Word Pop: Definition with me! Open the game, tap Online, then Play friends, type ${code} and tap Join.`;
+  const done = ok => { $("wCopy").textContent = ok ? "Copied! Paste it in a text" : `Your code is ${code}`; };
+  try{ navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); }catch(e){ done(false); }
+};
 document.querySelectorAll("#oTypeSeg button").forEach(b => b.onclick = ()=>setOnlineType(b.dataset.otype));
 document.querySelectorAll("#oKindSeg button").forEach(b => b.onclick = ()=>setOnlineKind(b.dataset.okind));
 try{ $("oName").value = localStorage.getItem("wpd_name") || ""; }catch(e){}

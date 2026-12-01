@@ -40,6 +40,11 @@ export class Room {
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
     const conn = connection(server);
+    if (this.game && p.get("create") === "1") {
+      conn.send({ t: "error", msg: "That code is being used for a game right now. Tap New for a different code, or try again in a minute." });
+      conn.close();
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (!this.game) {
       if (p.get("create") !== "1" && p.get("quick") !== "1") {
         conn.send({ t: "error", msg: "No game with that code. Check the code and try again." });
