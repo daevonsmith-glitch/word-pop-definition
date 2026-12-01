@@ -9,6 +9,8 @@ Read the word, then pop the bubble with the right meaning. For adults: four leve
 - `.github/workflows/ios-build.yml` – builds the iPhone and iPad app on GitHub and sends it to App Store Connect
 - `assets/icon-1024.png` – App Store icon
 - `android-res/` – the Android app icon (adaptive icon layers and older-style icons)
+- `online-server/` – the online game server (Cloudflare); see section 4
+- `www/online-config.js` – the online server's address
 - `www/privacy.html` – the privacy policy page (fill in the two blanks before release)
 
 ---
@@ -53,6 +55,36 @@ Open the Cloudflare link in **Safari** → **Share** → **Add to Home Screen**.
 Tip: if words aren't read aloud on iPhone, check that the silent switch is off.
 
 This is a web app installed from Safari. For the real App Store version, see `STORE-GUIDE.md` Part 2; GitHub's Mac machines build it.
+
+## 4. Turn on online play (Cloudflare)
+
+Online play (1 on 1, 2 on 2, up to 4, against anyone or with friends by code) needs a small game server. It's in the `online-server` folder and runs free on Cloudflare. You set it up once; every copy of the app then uses it.
+
+1. Sign in at **dash.cloudflare.com** → **Workers & Pages** → **Create** → under **Workers**, choose **Import a repository** (it may say **Connect to Git**).
+2. Pick the `word-pop-definition` GitHub repository.
+3. Settings:
+   - Project name: **word-pop-online**
+   - **Advanced settings → Root directory / Path:** `online-server`
+   - Build command: *(leave empty)*
+   - Deploy command: `npx wrangler deploy` (usually already filled in)
+4. **Deploy.** When it finishes, Cloudflare shows the server's address, something like `https://word-pop-online.yourname.workers.dev`.
+5. Open that address in a browser. It should say **"Word Pop: Definition online server is running."**
+6. Give the game that address, in one of two ways:
+   - **Easiest:** send it to Claude, who puts it in the next zip for you.
+   - **Yourself:** in GitHub, open `www/online-config.js`, tap the ✏️ pencil, paste the address between the quotes on the last line, and **Commit changes**. That rebuilds the app.
+
+   If you set it yourself, keep in mind that uploading a game zip replaces this file. If the zip doesn't have your address in it, paste it in again afterwards.
+
+7. Install the new APK (or reload the web version). In the menu, **Online** should no longer say "isn't switched on".
+
+Cloudflare's free plan covers this. If the game ever gets very busy, Cloudflare stops new games for the rest of the day (UTC) instead of charging you.
+
+### How online play works
+- **Find players:** tap a level and the game matches you with anyone else waiting for the same type and level. "Up to 4" starts with 2 or 3 people if no fourth shows up within about 20 seconds.
+- **Play friends:** tap a level to get a 5-letter code. Friends tap **Online → Play friends**, type the code and tap **Join**. In "Up to 4", the host can tap **Start now** once 2 or more are in.
+- **Rules:** everyone gets the same word at the same time and has 15 seconds. A right answer is +1, and the fastest right answer is +2. A wrong answer or running out of time is a miss, and 3 misses puts you out (you can keep watching). The first player to 10 points wins (first team to 15 in 2 on 2, with both players' points added together), or the last one left wins.
+- **Leaving:** if someone leaves or loses their connection, they're out and the others keep playing.
+- There's no chat. Players only see each other's names and scores.
 
 ---
 

@@ -1,0 +1,17 @@
+# Word Pop: Definition online server (Cloudflare Worker + Durable Objects, free plan)
+name = "word-pop-online"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "MATCH"
+class_name = "Matchmaker"
+
+# The free plan only allows SQLite-backed Durable Objects.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Matchmaker"]

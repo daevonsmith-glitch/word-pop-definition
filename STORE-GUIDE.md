@@ -54,7 +54,7 @@ Every run gives the game a higher version number automatically, which Google req
 | Ads | No |
 | Content rating | Fill in honestly. See "Rating note" below. |
 | Target audience | 18 and over |
-| Data safety | Collects or shares user data: **No** |
+| Data safety | Collects or shares user data: **Yes**. Data types: **Personal info → Name** (the nickname typed for online play) and **App activity → Other user-generated content** (answers in online games). For each: collected, **not shared**, **processed ephemerally**, **optional**, purpose **App functionality**. Data is encrypted in transit: **Yes**. Users can request deletion: nothing is kept after a game ends. |
 | Government, financial, health, news | No |
 
 ### 1D. The 14-day closed test (required for new personal accounts)
@@ -139,7 +139,7 @@ In App Store Connect → your app → the **1.0 Prepare for Submission** page:
 4. **Build:** tap **+** and select the build that came through TestFlight.
 5. **App Review Information:** your name, phone and email. No sign-in is needed, so leave the demo account empty.
 6. **Age Rating:** answer the questionnaire honestly. See "Rating note" below.
-7. **App Privacy:** **Get Started** → "Do you or your third-party partners collect data from this app?" → **No** → Publish.
+7. **App Privacy:** **Get Started** → "Do you or your third-party partners collect data from this app?" → **Yes**. Choose **Contact Info → Name** and **User Content → Gameplay Content**. For each: used for **App Functionality** only, **not linked** to the user's identity, **not used for tracking**. Publish.
 8. **Pricing and Availability:** Free, choose countries.
 9. **App information → Category:** Games, subcategory Word (secondary: Trivia or Educational).
 
@@ -198,6 +198,10 @@ In App Store Connect → your app → the **1.0 Prepare for Submission** page:
     No timer, no ads, no accounts and no purchases. Calm mode slows the bubbles down. Works offline.
 
 ---
+
+## Online play note
+
+Online play needs the server from `README.md` section 4 to be running before you submit, because reviewers may try it. Both rating questionnaires ask whether users can interact or share information; answer that **users can see each other's chosen names and scores in online games, with no chat**. This was written from the game's behaviour, not from the stores' current form wording, so check each question as you go.
 
 ## Rating note
 

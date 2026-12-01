@@ -84,6 +84,17 @@
     #ask { font-size:22px; }
     #turn, #cheer { zoom:1.45; }
   }
+  #onlineBox .oin, .orow .oin { width:100%; box-sizing:border-box; border:0; border-radius:12px; padding:10px 12px; font:inherit; font-size:18px; font-weight:700; margin:6px 0; background:rgba(255,255,255,.92); color:#2a1a5e; -webkit-user-select:text; user-select:text; }
+  .orow { display:flex; gap:8px; align-items:center; } .orow .oin { flex:1; min-width:0; text-transform:uppercase; letter-spacing:2px; }
+  .orow .big { width:auto; margin:6px 0; padding:10px 18px; font-size:18px; }
+  #wait { position:fixed; inset:0; z-index:26; display:none; align-items:center; justify-content:center; background:rgba(15,10,40,.8); backdrop-filter:blur(4px); overflow:auto; }
+  #wait.show { display:flex; }
+  .wcode { font-size:46px; font-weight:800; letter-spacing:8px; margin:6px 0 4px; -webkit-user-select:text; user-select:text; }
+  .wcode.hide { display:none; }
+  #wList { text-align:left; margin:10px 0 6px; font-size:18px; }
+  #wList div { display:flex; justify-content:space-between; gap:10px; padding:6px 10px; border-radius:12px; background:rgba(255,255,255,.1); margin:6px 0; }
+  .bubble.picked { outline:4px solid #fff; outline-offset:3px; }
+  #cheer .sum { font-size:17px; font-weight:700; margin-top:10px; color:rgba(255,255,255,.9); }
   #cheer .d { font-size:24px; font-weight:600; margin-top:6px; }
 </style>
 </head>
@@ -103,16 +114,22 @@
     <div id="turn"><div class="who"></div><div class="sub"></div><div class="go">Tap to start</div></div>
   </div>
 </div>
-<div id="cheer"><div class="w"></div><div class="d"></div></div>
+<div id="cheer"><div class="w"></div><div class="d"></div><div class="sum"></div></div>
 
 <div id="overlay">
   <div class="card">
     <h1 id="logo" aria-label="Word Pop: Definition"></h1>
     <div class="seg" id="modeSeg">
-      <button data-mode="solo" class="on">Solo</button><button data-mode="battle">Battle</button><button data-mode="teams">Teams</button>
+      <button data-mode="solo" class="on">Solo</button><button data-mode="battle">Battle</button><button data-mode="teams">Teams</button><button data-mode="online">Online</button>
     </div>
     <div class="seg" id="nSeg" hidden>
       <button data-n="2" class="on">2 players</button><button data-n="3">3 players</button><button data-n="4">4 players</button>
+    </div>
+    <div id="onlineBox" hidden>
+      <div class="seg" id="oKindSeg"><button data-okind="find" class="on">Find players</button><button data-okind="friends">Play friends</button></div>
+      <div class="seg" id="oTypeSeg"><button data-otype="1v1" class="on">1 on 1</button><button data-otype="2v2">2 on 2</button><button data-otype="ffa">Up to 4</button></div>
+      <input id="oName" class="oin" maxlength="12" placeholder="Your name (other players see it)" autocomplete="off" autocapitalize="words">
+      <div class="orow" id="oJoinRow" hidden><input id="oCode" class="oin" maxlength="6" placeholder="Friend's code" autocomplete="off" autocapitalize="characters"><button class="big" id="oJoin" style="background:#c7d2fe">Join</button></div>
     </div>
     <p id="modeNote"></p>
     <button class="big" style="background:#a7f3d0" data-lvl="0">Easy<small>everyday words</small></button>
@@ -137,6 +154,18 @@
   </div>
 </div>
 
+<div id="wait">
+  <div class="card">
+    <h1 id="wTitle" style="font-size:30px"></h1>
+    <p id="wText"></p>
+    <div id="wCode" class="wcode hide"></div>
+    <div id="wList"></div>
+    <button class="big hide" id="wStart" style="background:#a7f3d0">Start now</button>
+    <button class="big" id="wCancel" style="background:#c7d2fe;font-size:18px">Cancel</button>
+  </div>
+</div>
+
+<script src="online-config.js"></script>
 <script>
 /* 300 words per level, grouped by part of speech: a = adjectives, n = nouns, v = verbs */
 const DATA = [{"a":[["ABUNDANT","more than enough"],["CANDID","honest and direct"],["FRUGAL","careful with money"],["VIVID","bright and clear"],["WEARY","very tired"],["BRISK","quick and energetic"],["FEEBLE","weak, lacking strength"],["HASTY","done too quickly"],["JOVIAL","cheerful and friendly"],["KEEN","eager; sharp"],["LENIENT","not strict"],["MEAGER","small in amount"],["OBSOLETE","no longer in use"],["PLACID","calm and peaceful"],["RELUCTANT","unwilling, hesitant"],["SCARCE","hard to find"],["TEDIOUS","long and boring"],["VACANT","empty, unoccupied"],["ABSURD","ridiculous, makes no sense"],["ELATED","extremely happy"],["GENUINE","real, not fake"],["HOSTILE","unfriendly, aggressive"],["IMMENSE","extremely large"],["ANCIENT","very old"],["ANXIOUS","worried and uneasy"],["AWKWARD","clumsy and ill at ease"],["BASHFUL","shy, easily embarrassed"],["BITTER","sharp-tasting; resentful"],["BLAND","lacking flavor"],["BOLD","brave and confident"],["BRITTLE","hard but easily broken"],["BULKY","large and hard to handle"],["CASUAL","relaxed, informal"],["CAUTIOUS","careful to avoid risk"],["COARSE","rough in texture"],["COMPACT","small and tightly packed"],["COSTLY","expensive"],["COZY","warm and comfortable"],["CRAFTY","clever at tricking others"],["CRUCIAL","extremely important"],["CURIOUS","eager to know"],["DAINTY","small and delicate"],["DAMP","slightly wet"],["DARING","willing to take risks"],["DENSE","thick, closely packed"],["DISMAL","gloomy and depressing"],["DISTANT","far away"],["DROWSY","sleepy"],["DULL","not sharp; not exciting"],["EERIE","strange and spooky"],["ELEGANT","graceful and stylish"],["ENORMOUS","huge"],["ESSENTIAL","absolutely needed"],["EVIDENT","plain to see"],["EXOTIC","foreign and unusual"],["FAINT","barely noticeable"],["FAMISHED","extremely hungry"],["FATAL","causing death"],["FERTILE","able to produce growth"],["FIERCE","violent and intense"],["FLIMSY","thin and easily damaged"],["FOND","having a liking for"],["FRAGILE","delicate, easily broken"],["FRANK","open and blunt"],["FRIGID","extremely cold"],["FURIOUS","extremely angry"],["GENEROUS","willing to give freely"],["GENTLE","soft and mild"],["GIGANTIC","enormously big"],["GLOOMY","dark and sad"],["GRATEFUL","thankful"],["GRIM","stern and serious"],["GULLIBLE","easily fooled"],["HARSH","rough and severe"],["HAUGHTY","proud and snobbish"],["HEARTY","warm and vigorous"],["HECTIC","wildly busy"],["HUMBLE","not proud; modest"],["HUMID","moist and sticky"],["IDLE","not active or working"],["IDEAL","perfect for the purpose"],["IDENTICAL","exactly the same"],["ILLEGAL","against the law"],["JEALOUS","envious of others"],["JAGGED","having sharp rough edges"],["LAVISH","rich and extravagant"],["LOYAL","faithful and true"],["LUCID","clear and easy to follow"],["MASSIVE","large and heavy"],["MATURE","fully grown"],["MERRY","full of fun and laughter"],["MINOR","of little importance"],["MOIST","a little wet"],["MURKY","dark and cloudy"],["NAIVE","lacking experience"],["NIMBLE","quick and light on foot"],["NOBLE","having high morals"],["NUMB","unable to feel"],["NUMEROUS","many in number"],["OBVIOUS","easy to see or grasp"],["OPAQUE","not see-through"],["ORNATE","heavily decorated"],["PECULIAR","strange in a curious way"],["PETTY","small-minded, trivial"],["PLUMP","pleasantly round"],["POLITE","showing good manners"],["PRECISE","exact and accurate"],["PRIOR","coming before"],["PROMPT","done without delay"],["QUAINT","charmingly old-fashioned"],["RADIANT","glowing brightly"],["RAPID","very fast"],["RARE","not common"],["RECKLESS","careless of danger"],["RIGID","stiff, not bending"],["ROBUST","strong and healthy"],["RUGGED","rough and tough"],["RURAL","of the countryside"],["SAVAGE","wild and brutal"],["SECURE","safe from harm"],["SERENE","peaceful and untroubled"],["SHABBY","worn and run-down"],["SHREWD","sharp in judgment"],["SINCERE","truly meant"],["SLENDER","gracefully thin"],["SLUGGISH","slow and lacking energy"],["SLY","sneaky and cunning"],["SOLEMN","serious and formal"],["SPACIOUS","having lots of room"],["STALE","no longer fresh"],["STURDY","strongly built"],["SUPERB","excellent"],["SWIFT","moving very fast"],["TAME","not wild"],["TENDER","soft and loving"],["TIDY","neat and in order"],["TIMID","easily frightened"],["TOXIC","poisonous"],["TRIVIAL","of little value"],["UNIQUE","one of a kind"],["URBAN","of the city"],["URGENT","needing action now"],["VAGUE","not clearly stated"],["VAIN","too proud of one's looks"],["VALID","sound and acceptable"],["VAST","very wide in extent"],["VIGOROUS","full of energy"],["VITAL","necessary for life"],["WARY","on guard, watchful"],["WICKED","evil"],["WITTY","clever and funny"],["ZANY","wildly silly"],["ABRUPT","sudden and unexpected"],["ACCURATE","free from error"],["AMPLE","plenty"],["APT","fitting, suitable"],["ARID","very dry"],["BLEAK","bare and hopeless"],["BLUNT","having a dull edge"],["CHRONIC","lasting a long time"],["CORDIAL","warm and polite"]],"n":[["NOVICE","a beginner"],["ALLY","a partner in a cause"],["ANTIDOTE","a cure for poison"],["BANQUET","a large formal meal"],["BLUNDER","a careless mistake"],["BOUNDARY","a dividing line"],["BRAWL","a noisy fight"],["BURDEN","a heavy load"],["CALAMITY","a terrible disaster"],["CHAOS","total disorder"],["COWARD","one who lacks courage"],["CUSTOM","a usual practice"],["DEBRIS","scattered wreckage"],["DECADE","a period of ten years"],["DILEMMA","a hard choice"],["DROUGHT","a long dry spell"],["ERA","a period in history"],["ERRAND","a short trip for a task"],["FAMINE","a severe food shortage"],["FEAT","an impressive deed"],["FLAW","a defect"],["FOE","an enemy"],["FRAGMENT","a broken piece"],["GLIMPSE","a quick look"],["GRUDGE","lasting resentment"],["HABITAT","an animal's natural home"],["HAZARD","a danger"],["HOAX","a trick meant to fool"],["IMPACT","a strong effect"],["INSIGHT","a deep grasp of something"],["KNACK","a natural skill"],["LEGEND","an old famous story"],["MENACE","a threat"],["MIRAGE","an optical illusion"],["MOTIVE","a reason for acting"],["MYTH","a widely held false belief"],["OATH","a solemn promise"],["OBSTACLE","something in the way"],["OMEN","a sign of the future"],["ORDEAL","a painful experience"],["OUTCOME","a result"],["PEER","an equal"],["PLEA","an urgent request"],["PORTION","a part or share"],["QUEST","a long search"],["REMEDY","a cure"],["RIVAL","a competitor"],["ROUTINE","a regular way of doing"],["RUMOR","an unproven story"],["SCHEME","a secret plan"],["SEQUEL","a follow-up story"],["SHELTER","a place of safety"],["SLOGAN","a catchy phrase"],["SOURCE","where something comes from"],["STRATEGY","a plan to reach a goal"],["SUMMIT","the highest point"],["SURPLUS","an extra amount"],["SYMPTOM","a sign of illness"],["TALENT","a natural ability"],["TRAIT","a personal quality"],["TRIUMPH","a great victory"],["TYRANT","a cruel ruler"],["VERDICT","a jury's decision"],["VICTIM","one who is harmed"],["VOW","a serious pledge"],["WAGE","pay for work"],["WRATH","intense anger"],["ZEAL","great enthusiasm"]],"v":[["DWINDLE","to slowly shrink"],["ABANDON","to leave behind"],["ABOLISH","to do away with"],["ACQUIRE","to gain or get"],["ADAPT","to adjust to change"],["ADMIRE","to respect and look up to"],["BAFFLE","to confuse completely"],["BANISH","to send away for good"],["BOAST","to brag"],["CEASE","to stop"],["CHERISH","to hold dear"],["COAX","to gently persuade"],["COLLIDE","to crash together"],["COMPEL","to force"],["CONCEAL","to hide"],["CONFESS","to admit guilt"],["CONSUME","to eat or use up"],["DECEIVE","to mislead on purpose"],["DECLINE","to refuse politely"],["DEMOLISH","to tear down"],["DEPART","to go away"],["DESPISE","to hate deeply"],["DETECT","to notice or discover"],["DEVOUR","to eat hungrily"],["DISCARD","to throw away"],["DISPUTE","to argue against"],["DREAD","to fear greatly"],["ENDURE","to last through hardship"],["ENVY","to want what others have"],["EVADE","to escape or avoid"],["EXPAND","to grow larger"],["FLEE","to run from danger"],["FLOURISH","to grow and prosper"],["GLARE","to stare angrily"],["GRIEVE","to feel deep sorrow"],["HESITATE","to pause in doubt"],["HOARD","to stockpile and hide"],["IGNITE","to set on fire"],["IMITATE","to copy"],["INHABIT","to live in"],["INSIST","to demand firmly"],["LINGER","to stay longer than needed"],["LOATHE","to feel disgust for"],["MEDDLE","to interfere"],["MIMIC","to copy for laughs"],["NEGLECT","to fail to care for"],["OBTAIN","to get hold of"],["OMIT","to leave out"],["PERISH","to die"],["PERSIST","to keep going"],["PONDER","to think over carefully"],["PROHIBIT","to forbid"],["PROVOKE","to stir up anger"],["PURSUE","to chase"],["RECOIL","to draw back in fear"],["REJOICE","to feel great joy"],["RESENT","to feel bitter about"],["RETREAT","to pull back"],["SCOLD","to tell off angrily"],["SEIZE","to grab suddenly"],["SOAR","to fly high"],["SOOTHE","to calm or comfort"],["STROLL","to walk slowly"],["SUMMON","to call to come"],["TAUNT","to mock and tease"],["THRIVE","to do very well"],["TOIL","to work very hard"],["VANISH","to disappear"],["WANDER","to roam without aim"],["WITHER","to dry up and shrink"],["YEARN","to long for"]]},{"a":[["AMBIGUOUS","has more than one meaning"],["BENEVOLENT","kind and generous"],["COHERENT","logical and clear"],["DILIGENT","steady and hardworking"],["ELOQUENT","well-spoken"],["FUTILE","pointless, sure to fail"],["GREGARIOUS","loves company"],["METICULOUS","very attentive to detail"],["NOSTALGIC","longing for the past"],["PRAGMATIC","practical, realistic"],["RESILIENT","bounces back quickly"],["SKEPTICAL","full of doubt"],["TENACIOUS","refuses to give up"],["UBIQUITOUS","found everywhere"],["VOLATILE","likely to change suddenly"],["ZEALOUS","fiercely devoted"],["ADJACENT","next to"],["CONCISE","brief and to the point"],["INEVITABLE","certain to happen"],["LUCRATIVE","very profitable"],["MUNDANE","ordinary, dull"],["OMINOUS","threatening, a bad sign"],["PROLIFIC","highly productive"],["SUBTLE","hard to notice"],["ABSTRACT","existing only as an idea"],["ADAMANT","refusing to budge"],["ADEPT","highly skilled"],["AFFABLE","friendly, easy to talk to"],["ALOOF","distant and cool"],["AMIABLE","pleasant and likable"],["APATHETIC","showing no interest"],["ARBITRARY","based on whim, not reason"],["ARDUOUS","requiring great effort"],["ARTICULATE","able to speak clearly"],["ASTUTE","sharp and perceptive"],["AUSTERE","plain and severe"],["AUTHENTIC","the real thing"],["BANAL","dull and unoriginal"],["BELATED","coming too late"],["BIZARRE","very strange"],["BOISTEROUS","loud and rowdy"],["CHARISMATIC","having magnetic charm"],["COMPATIBLE","able to exist together"],["COMPLACENT","smugly self-satisfied"],["CONDESCENDING","talking down to others"],["CONSPICUOUS","standing out clearly"],["CONTENTIOUS","causing argument"],["CREDIBLE","believable"],["CYNICAL","distrusting motives"],["DECISIVE","able to choose quickly"],["DEFIANT","boldly resisting"],["DESOLATE","empty and lonely"],["DEVIOUS","sneaky and dishonest"],["DISCREET","careful about privacy"],["DISMISSIVE","treating as unworthy"],["DIVERSE","showing much variety"],["DORMANT","inactive, as if asleep"],["DUBIOUS","doubtful, suspect"],["ECCENTRIC","odd in a harmless way"],["ELUSIVE","hard to catch or find"],["EMINENT","famous and respected"],["EMPHATIC","forceful in expression"],["ERRATIC","having no steady pattern"],["EXEMPT","free from a duty"],["EXPLICIT","stated fully and clearly"],["EXQUISITE","beautifully delicate"],["FEASIBLE","possible to do"],["FERVENT","intensely passionate"],["FLAGRANT","shockingly obvious"],["FORMIDABLE","inspiring fear or respect"],["FRIVOLOUS","silly, not serious"],["GRUELING","exhausting, punishing"],["HAPHAZARD","lacking any plan"],["HEINOUS","shockingly evil"],["HYPOTHETICAL","supposed, not real"],["IMMINENT","about to happen"],["IMPARTIAL","fair, favoring no side"],["IMPECCABLE","flawless"],["IMPLICIT","implied, not stated"],["IMPULSIVE","acting without thinking"],["INCESSANT","never stopping"],["INDIFFERENT","not caring either way"],["INDIGNANT","angry at unfairness"],["INEPT","lacking skill"],["INFAMOUS","famous for something bad"],["INGENIOUS","cleverly inventive"],["INHERENT","built in by nature"],["INNATE","present from birth"],["INSATIABLE","impossible to satisfy"],["INTREPID","fearless"],["INTRICATE","very detailed"],["INTUITIVE","known without reasoning"],["IRATE","very angry"],["JUDICIOUS","showing good judgment"],["LETHARGIC","sluggish and drowsy"],["MALICIOUS","meaning to do harm"],["MANDATORY","required"],["MEDIOCRE","only average"],["MELANCHOLY","sadly thoughtful"],["MOROSE","sullen and gloomy"],["NEGLIGENT","careless of duty"],["NOTORIOUS","widely known for bad deeds"],["OBLIVIOUS","unaware"],["OBSCURE","little known"],["OBSTINATE","stubborn"],["OPTIMISTIC","expecting the best"],["OPULENT","richly luxurious"],["PARANOID","wrongly suspicious"],["PATHETIC","arousing pity"],["PENSIVE","deep in thought"],["PERPETUAL","lasting forever"],["PERSISTENT","continuing firmly"],["PERTINENT","relevant"],["PLAUSIBLE","seeming reasonable"],["POIGNANT","deeply moving"],["POMPOUS","self-important"],["POTENT","powerful"],["PRECARIOUS","dangerously unstable"],["PREMATURE","happening too early"],["PRESTIGIOUS","highly respected"],["PROFOUND","very deep"],["PRUDENT","wise and careful"],["RADICAL","extreme; fundamental"],["RAMPANT","spreading unchecked"],["REDUNDANT","needlessly repeated"],["RELENTLESS","never letting up"],["REMORSEFUL","deeply sorry"],["REPUTABLE","having a good name"],["RUTHLESS","without mercy"],["SARCASTIC","mocking with irony"],["SCRUPULOUS","strictly honest"],["SOMBER","dark and serious"],["SPONTANEOUS","unplanned"],["SPORADIC","happening now and then"],["STAGNANT","not flowing or growing"],["STOIC","enduring without complaint"],["STRINGENT","strict and exacting"],["SUCCINCT","briefly expressed"],["SUPERFICIAL","only on the surface"],["TACTFUL","careful not to offend"],["TANGIBLE","able to be touched"],["TENTATIVE","not yet certain"],["TRANQUIL","free from disturbance"],["UNANIMOUS","agreed by everyone"],["VERBOSE","using too many words"],["VERSATILE","having many uses"],["VIABLE","able to work or survive"],["VIGILANT","staying watchful"],["VINDICTIVE","seeking revenge"],["VULNERABLE","open to harm"],["WHIMSICAL","playfully fanciful"],["WISTFUL","sadly longing"],["ABRASIVE","harsh and irritating"],["ACCESSIBLE","easy to reach"],["AESTHETIC","concerning beauty"],["ALTRUISTIC","selflessly giving"],["ANIMATED","lively"],["ANONYMOUS","of unknown name"],["AVID","eager and devoted"]],"n":[["EMPATHY","sharing another's feelings"],["ADVERSARY","an opponent"],["ADVOCATE","one who argues for a cause"],["AFFINITY","a natural attraction"],["ANALOGY","a comparison to explain"],["ANARCHY","absence of government"],["ANECDOTE","a short personal story"],["ANOMALY","something out of the norm"],["APATHY","lack of interest"],["ASSET","a valuable thing"],["AUDACITY","bold nerve"],["BIAS","unfair preference"],["BREVITY","shortness of expression"],["CATALYST","something that sparks change"],["CLICHE","an overused expression"],["COALITION","a temporary alliance"],["CONSENSUS","general agreement"],["CONTEMPT","scornful disrespect"],["CRITERION","a standard for judging"],["DECEIT","dishonest trickery"],["DEFICIT","a shortfall"],["DETERRENT","something that discourages"],["DISCORD","lack of harmony"],["DISPARITY","a great difference"],["DOGMA","beliefs held without question"],["ENIGMA","a puzzling thing"],["EPIPHANY","a sudden realization"],["EPITOME","a perfect example"],["ETHICS","moral principles"],["EUPHORIA","intense happiness"],["FACADE","a false front"],["FALLACY","a mistaken belief"],["FIASCO","a complete failure"],["FORTITUDE","courage in hardship"],["HIERARCHY","a ranked order"],["HINDSIGHT","wisdom after the event"],["HYPOCRISY","preaching but not practicing"],["INCENTIVE","a reason to act"],["INERTIA","resistance to change"],["INTEGRITY","strong moral character"],["IRONY","opposite of what is expected"],["LEGACY","what one leaves behind"],["LOOPHOLE","a gap in the rules"],["MALICE","desire to harm"],["MENTOR","a trusted adviser"],["MOMENTUM","force of movement"],["NOVELTY","newness"],["NUANCE","a subtle shade of meaning"],["PARADOX","a truth that seems absurd"],["PARADIGM","a model or pattern"],["PINNACLE","the highest peak"],["PLIGHT","a difficult situation"],["PRECEDENT","an earlier example to follow"],["PREMISE","a starting assumption"],["PRESTIGE","high standing"],["PRODIGY","a young genius"],["PROTOCOL","official procedure"],["REPERTOIRE","a stock of skills"],["RHETORIC","persuasive language"],["SATIRE","humor that mocks"],["SCRUTINY","close inspection"],["STAMINA","staying power"],["STIGMA","a mark of shame"],["TACT","skill in handling people"],["TANGENT","a side topic"],["TURMOIL","great confusion"],["ULTIMATUM","a final demand"],["UTOPIA","a perfect place"],["VENDETTA","a long bitter feud"],["VIGOR","energy and strength"],["ZENITH","the peak"]],"v":[["ALLEVIATE","to make pain less severe"],["ALLOCATE","to set aside for a purpose"],["AMEND","to change for the better"],["ANTICIPATE","to expect"],["APPEASE","to calm by giving in"],["ASSERT","to state firmly"],["BOLSTER","to prop up"],["COERCE","to force by threats"],["COLLABORATE","to work together"],["COMPENSATE","to make up for"],["COMPLY","to obey a rule"],["CONCEDE","to admit defeat"],["CONDEMN","to strongly disapprove"],["CONDONE","to overlook a wrong"],["CONTEMPLATE","to think about deeply"],["CORROBORATE","to back up with evidence"],["CULTIVATE","to grow or develop"],["DEDUCE","to work out by reasoning"],["DEFER","to put off"],["DEPICT","to show in a picture"],["DETER","to discourage"],["DEVIATE","to stray from the path"],["DIMINISH","to make smaller"],["DISCERN","to see clearly"],["DISCLOSE","to reveal"],["DISPEL","to drive away"],["DISRUPT","to throw into disorder"],["DIVULGE","to tell a secret"],["ELABORATE","to explain in more detail"],["ELICIT","to draw out"],["EMBELLISH","to add fancy details"],["EMULATE","to imitate and match"],["ENDORSE","to publicly approve"],["ENHANCE","to improve"],["ERADICATE","to wipe out"],["EXACERBATE","to make worse"],["EXPLOIT","to use unfairly"],["FABRICATE","to make up"],["FLUCTUATE","to rise and fall"],["FORFEIT","to give up as a penalty"],["HINDER","to block or hold back"],["IMPEDE","to slow down or block"],["IMPLY","to hint"],["INFER","to conclude from clues"],["INSTIGATE","to stir up"],["INTERVENE","to step in"],["MEDIATE","to help settle a dispute"],["MITIGATE","to make less severe"],["NEGOTIATE","to bargain"],["NURTURE","to care for and raise"],["PERCEIVE","to become aware of"],["PERSEVERE","to keep trying"],["PLACATE","to soothe an angry person"],["PROCRASTINATE","to delay doing"],["RECONCILE","to restore friendship"],["REFUTE","to prove wrong"],["RELINQUISH","to let go of"],["REPRIMAND","to scold formally"],["RETALIATE","to strike back"],["SCRUTINIZE","to examine closely"],["SPECULATE","to guess"],["SUBDUE","to bring under control"],["SUPPRESS","to hold down by force"],["SURPASS","to go beyond"],["SUSTAIN","to keep going over time"],["THWART","to block a plan"],["UNDERMINE","to weaken secretly"],["VALIDATE","to confirm as sound"],["VINDICATE","to clear of blame"],["WAIVE","to give up a right"]]},{"a":[["CAPRICIOUS","impulsive and fickle"],["EPHEMERAL","lasting a short time"],["FASTIDIOUS","fussy, hard to please"],["GARRULOUS","overly talkative"],["LACONIC","using few words"],["MAGNANIMOUS","generous and forgiving"],["NEFARIOUS","wicked, criminal"],["OBSEQUIOUS","overly eager to please"],["PARSIMONIOUS","extremely stingy"],["QUERULOUS","always complaining"],["RECALCITRANT","stubbornly defiant"],["SANGUINE","optimistic, hopeful"],["TRUCULENT","eager to fight"],["WINSOME","charming, appealing"],["ESOTERIC","understood by few"],["PERFUNCTORY","done with little effort"],["INSIPID","bland, lacking flavor"],["ABSTEMIOUS","sparing with food and drink"],["ABSTRUSE","hard to understand"],["ACERBIC","sharp and biting in tone"],["AMBIVALENT","having mixed feelings"],["AMORPHOUS","without a clear shape"],["ANACHRONISTIC","out of its proper time"],["ANTITHETICAL","directly opposed"],["ARCANE","known only to insiders"],["ASCETIC","practicing self-denial"],["ASSIDUOUS","constant in effort"],["AUDACIOUS","recklessly bold"],["AUSPICIOUS","promising good fortune"],["BELLICOSE","warlike"],["BENIGN","harmless"],["BOMBASTIC","pompous in speech"],["BUCOLIC","of pleasant country life"],["CACOPHONOUS","harsh-sounding"],["CALLOUS","emotionally hardened"],["CAUSTIC","burning; bitterly cutting"],["CIRCUMSPECT","careful to weigh risks"],["CLANDESTINE","done in secret"],["COGENT","convincing and clear"],["COMPLICIT","involved in wrongdoing"],["CONTRITE","sorry for a wrong"],["CONVOLUTED","twisted and complicated"],["COPIOUS","plentiful"],["CURSORY","quick and shallow"],["DELETERIOUS","harmful"],["DEMURE","quiet and modest"],["DERISIVE","mocking"],["DESULTORY","jumping around aimlessly"],["DIAPHANOUS","light and see-through"],["DIDACTIC","meant to teach"],["DIFFIDENT","lacking self-confidence"],["DILATORY","slow, causing delay"],["DISPARATE","utterly unlike"],["DOGMATIC","rigid in belief"],["DUPLICITOUS","two-faced"],["EBULLIENT","bubbling with joy"],["ECLECTIC","drawn from many sources"],["EFFUSIVE","gushing with emotion"],["EGREGIOUS","shockingly bad"],["ENIGMATIC","mysterious"],["ERUDITE","deeply learned"],["EXACTING","demanding great care"],["FACETIOUS","joking at the wrong time"],["FALLACIOUS","based on a false idea"],["FATUOUS","smugly foolish"],["FECKLESS","weak and ineffective"],["FERVID","burning with passion"],["FLORID","flowery; flushed"],["FORTUITOUS","happening by lucky chance"],["FRACTIOUS","irritable and unruly"],["FURTIVE","sneaky, avoiding notice"],["GRANDIOSE","absurdly grand"],["GRATUITOUS","uncalled for"],["HACKNEYED","worn out by overuse"],["HAPLESS","unlucky"],["HERMETIC","sealed airtight"],["IDIOSYNCRATIC","peculiar to one person"],["IGNOMINIOUS","shameful"],["IMMUTABLE","unable to be changed"],["IMPASSIVE","showing no emotion"],["IMPERIOUS","bossy and arrogant"],["IMPERTURBABLE","impossible to rattle"],["IMPERVIOUS","unable to be penetrated"],["IMPETUOUS","acting rashly"],["IMPLACABLE","unable to be soothed"],["INCHOATE","just begun, unformed"],["INCORRIGIBLE","beyond reform"],["INDOLENT","lazy"],["INEFFABLE","beyond words"],["INEXORABLE","impossible to stop"],["INGENUOUS","innocent and trusting"],["INIMICAL","hostile, harmful"],["INSCRUTABLE","impossible to read"],["INSIDIOUS","slowly and subtly harmful"],["INSOLVENT","unable to pay debts"],["INTRANSIGENT","refusing to compromise"],["INVETERATE","deep-rooted by habit"],["IRASCIBLE","quick to anger"],["LANGUID","pleasantly sluggish"],["LICENTIOUS","morally loose"],["LOQUACIOUS","very talkative, chatty"],["LUMINOUS","giving off light"],["MALLEABLE","easily shaped"],["MENDACIOUS","lying"],["MERCURIAL","quick to change moods"],["MUNIFICENT","lavishly generous"],["MYOPIC","short-sighted"],["NEBULOUS","hazy, ill-defined"],["OBDURATE","hard-hearted, unyielding"],["OBTUSE","slow to understand"],["OFFICIOUS","pushy with unwanted help"],["ONEROUS","heavy and burdensome"],["OSTENTATIOUS","showy"],["PEDANTIC","fussy about small rules"],["PERFIDIOUS","treacherous"],["PERNICIOUS","quietly destructive"],["PETULANT","childishly sulky"],["PHLEGMATIC","calm and unemotional"],["PIOUS","devoutly religious"],["PITHY","short and full of meaning"],["PLATONIC","friendly, not romantic"],["POLEMICAL","fiercely argued"],["PRECOCIOUS","advanced for one's age"],["PRESCIENT","knowing beforehand"],["PRISTINE","pure and unspoiled"],["PRODIGAL","wastefully extravagant"],["PROFLIGATE","recklessly wasteful"],["PROSAIC","dull and ordinary"],["PUGNACIOUS","quick to quarrel"],["PUNCTILIOUS","strict about etiquette"],["QUIESCENT","quiet and still"],["QUIXOTIC","nobly unrealistic"],["RAPACIOUS","greedily grasping"],["RECONDITE","little known, obscure"],["REDOLENT","strongly suggestive of"],["REPREHENSIBLE","deserving blame"],["RETICENT","unwilling to speak"],["SACROSANCT","too sacred to touch"],["SALIENT","most noticeable"],["SARDONIC","grimly mocking"],["SOPORIFIC","causing sleep"],["SPECIOUS","seeming true but false"],["SPURIOUS","fake, not genuine"],["STOLID","dull and unmoved"],["STRIDENT","loud and grating"],["SUPERCILIOUS","haughtily scornful"],["SUPERFLUOUS","more than needed"]],"n":[["ACRIMONY","bitter ill will"],["DEARTH","a shortage"],["HARANGUE","a long angry speech"],["ICONOCLAST","attacker of cherished beliefs"],["VERACITY","being truthful"],["PENCHANT","a strong liking"],["ACUMEN","sharp judgment"],["ALACRITY","eager speed"],["ANATHEMA","something hated"],["ANTIPATHY","deep dislike"],["APLOMB","cool self-confidence"],["APOGEE","the highest point"],["ARCHETYPE","an original model"],["AVARICE","extreme greed"],["BEHEMOTH","something enormous"],["BOON","a timely benefit"],["CABAL","a secret plotting group"],["CACHE","a hidden store"],["CHARLATAN","a fraud who fakes skill"],["CHICANERY","trickery"],["CONUNDRUM","a baffling problem"],["DEBACLE","a humiliating failure"],["DEFERENCE","polite respect"],["DEMAGOGUE","a leader who stirs up mobs"],["DENIZEN","an inhabitant"],["DICHOTOMY","a split into two"],["DILETTANTE","a dabbler"],["DIATRIBE","a bitter angry rant"],["EFFRONTERY","shameless boldness"],["ENMITY","deep hostility"],["ENNUI","weary boredom"],["EQUANIMITY","calm under stress"],["EULOGY","a speech praising the dead"],["EUPHEMISM","a mild word for a harsh one"],["FOIBLE","a minor weakness"],["GAFFE","a social blunder"],["HEGEMONY","dominance over others"],["HEDONIST","a pleasure seeker"],["HUBRIS","excessive pride"],["IMPUNITY","freedom from punishment"],["INVECTIVE","abusive language"],["JUGGERNAUT","an unstoppable force"],["JUXTAPOSITION","placing side by side"],["KUDOS","praise for achievement"],["LEVITY","lightness, humor"],["LITANY","a long tedious list"],["MALAISE","a vague unease"],["MAVERICK","an independent thinker"],["MISANTHROPE","a hater of humankind"],["MORASS","a swamp; a mess"],["NADIR","the lowest point"],["NEMESIS","an unbeatable foe"],["NEOPHYTE","a newcomer"],["OPPROBRIUM","public disgrace"],["PANACEA","a cure-all"],["PARAGON","a model of excellence"],["PARIAH","an outcast"],["PATHOS","a quality stirring pity"],["PLATITUDE","a stale remark"],["PLETHORA","an excess"],["QUAGMIRE","a sticky situation"],["RANCOR","long-held bitterness"],["RAPPORT","a friendly bond"],["RECLUSE","one who lives alone"],["RESPITE","a short rest"],["SCHISM","a split within a group"],["SOLACE","comfort in sorrow"],["SOPHISTRY","clever false reasoning"],["SYCOPHANT","a self-serving flatterer"],["TIRADE","a long furious outburst"],["TORPOR","sluggish inactivity"],["TREPIDATION","nervous fear"],["VENEER","a thin outer layer"],["VICISSITUDE","a change of fortune"],["VITRIOL","cruel criticism"],["ZEALOT","a fanatic"],["ANTITHESIS","the exact opposite"],["BRAVADO","a show of false courage"],["CAVEAT","a warning"],["CONNOISSEUR","an expert judge of taste"],["ENCLAVE","a distinct area inside another"],["IMPASSE","a deadlock"],["INNUENDO","an indirect hint"],["MIEN","bearing or manner"],["NEXUS","a central link"],["PARITY","equality"],["PRETEXT","a false reason"],["QUANDARY","a state of doubt"],["REVERIE","a daydream"]],"v":[["USURP","to seize power wrongfully"],["OBFUSCATE","to make unclear"],["EQUIVOCATE","to dodge with vague words"],["ABDICATE","to give up a throne"],["ABHOR","to hate intensely"],["ABJURE","to formally renounce"],["ABROGATE","to repeal a law"],["ADMONISH","to warn or scold"],["AMELIORATE","to make better"],["ASSUAGE","to soothe a feeling"],["BELIE","to give a false idea of"],["BERATE","to scold harshly"],["BURGEON","to grow rapidly"],["CAJOLE","to coax with flattery"],["CASTIGATE","to punish severely"],["CIRCUMVENT","to get around"],["CONFLATE","to merge into one"],["DEBUNK","to expose as false"],["DELINEATE","to outline precisely"],["DENIGRATE","to speak of as worthless"],["DEPRECATE","to express disapproval"],["DISPARAGE","to speak ill of"],["DISSEMBLE","to hide true feelings"],["DISSEMINATE","to spread widely"],["EMBEZZLE","to steal entrusted money"],["ENGENDER","to give rise to"],["ENERVATE","to drain of energy"],["ESCHEW","to avoid on purpose"],["EXCORIATE","to criticize savagely"],["EXONERATE","to free from blame"],["EXPEDITE","to speed up"],["EXTOL","to praise highly"],["FOMENT","to stir up trouble"],["GALVANIZE","to shock into action"],["IMPUGN","to call into question"],["INCULCATE","to teach by repetition"],["INUNDATE","to flood"],["LAMBASTE","to criticize harshly"],["LAMENT","to mourn aloud"],["LANGUISH","to grow weak"],["MOLLIFY","to calm someone's anger"],["OBVIATE","to make unnecessary"],["OSCILLATE","to swing back and forth"],["OSTRACIZE","to shut out of a group"],["PERUSE","to read carefully"],["PONTIFICATE","to preach pompously"],["PRECLUDE","to rule out ahead of time"],["PREVARICATE","to dodge the truth"],["PROSCRIBE","to forbid officially"],["RATIFY","to approve formally"],["REBUKE","to criticize sharply"],["RECANT","to take back a statement"],["REPUDIATE","to reject as untrue"],["RESCIND","to cancel officially"],["REVERE","to deeply respect"],["SATIATE","to satisfy fully"],["STYMIE","to block or stump"],["SUPPLANT","to take the place of"],["TRANSGRESS","to break a rule"],["TRUNCATE","to cut short"],["VACILLATE","to waver between choices"],["VENERATE","to respect with deep awe"],["VILIFY","to slander"],["WANE","to shrink or fade"]]},{"a":[["PERSPICACIOUS","keenly insightful"],["PUSILLANIMOUS","cowardly"],["SESQUIPEDALIAN","using very long words"],["CALLIPYGIAN","having shapely buttocks"],["CREPUSCULAR","active at twilight"],["ULTRACREPIDARIAN","opining beyond one's field"],["OBSTREPEROUS","noisy and unruly"],["EXIGUOUS","very scanty"],["NUGATORY","of no value"],["PERIPATETIC","traveling place to place"],["MELLIFLUOUS","sweet-sounding"],["HIRSUTE","hairy"],["LUGUBRIOUS","mournful, gloomy"],["ABSTERGENT","cleansing"],["ACEPHALOUS","headless; leaderless"],["ADUMBRAL","shadowy"],["AESTIVAL","of summer"],["ALEATORY","depending on chance"],["ANFRACTUOUS","full of twists and turns"],["ATRABILIOUS","gloomy and ill-tempered"],["BIBULOUS","fond of drinking"],["BRUMOUS","foggy and wintry"],["CADUCOUS","falling off early"],["CALIGINOUS","dark and misty"],["CAPTIOUS","quick to find fault"],["CHTHONIC","of the underworld"],["CONTUMACIOUS","stubbornly disobedient"],["CORUSCATING","sparkling"],["CRAPULOUS","sick from too much drink"],["DAEDAL","skillfully intricate"],["DEFEASIBLE","able to be annulled"],["DIAPHORETIC","causing sweat"],["DISCALCED","barefoot"],["EDACIOUS","devouring; greedy"],["EFFULGENT","shining brilliantly"],["ELEEMOSYNARY","relating to charity"],["ERISTIC","fond of arguing"],["ESCULENT","fit to eat"],["ESURIENT","hungry; greedy"],["EXIGENT","urgently demanding"],["FACINOROUS","atrociously wicked"],["FATIDIC","prophetic, fateful"],["FLAGITIOUS","shamefully criminal"],["FULIGINOUS","sooty"],["FULSOME","excessively flattering"],["GLABROUS","smooth and hairless"],["GNOMIC","short, wise and puzzling"],["HEBDOMADAL","weekly"],["HEBETUDINOUS","mentally dull"],["HIEMAL","of winter"],["HISPID","bristly"],["IMMARCESCIBLE","unfading"],["INCARNADINE","flesh-colored or crimson"],["INELUCTABLE","impossible to escape"],["INFRANGIBLE","unbreakable"],["INSPISSATED","thickened"],["JEJUNE","dull; childish"],["LACHRYMOSE","tearful"],["LENTIC","of still water"],["LOUCHE","shady yet appealing"],["MACILENT","thin, lean"],["MATUTINAL","of the morning"],["MEPHITIC","foul-smelling"],["MERETRICIOUS","flashy but worthless"],["MINATORY","threatening"],["MORIBUND","near death"],["NACREOUS","pearly"],["NESCIENT","ignorant"],["NIDOROUS","smelling of burnt fat"],["NIVEOUS","snowy"],["NOCTIVAGANT","wandering by night"],["NUMINOUS","spiritually awe-inspiring"],["OLEAGINOUS","oily; smarmy"],["OTIOSE","idle; of no real value"],["PALUDAL","of marshes"],["PAVONINE","like a peacock"],["PELLUCID","perfectly clear"],["PENURIOUS","extremely poor; stingy"],["PERFERVID","intensely passionate"],["PICAYUNE","petty, trifling"],["PINGUID","fat, greasy"],["PLANGENT","loud and mournful"],["PROLIX","tediously wordy"],["PUISSANT","powerful"],["PULVERULENT","dusty, crumbly"],["REBARBATIVE","repellent"],["RECREANT","cowardly; disloyal"],["REFULGENT","shining radiantly"],["RIPARIAN","of a riverbank"],["RUBICUND","ruddy-faced"],["RUGOSE","wrinkled"],["SAPONACEOUS","soapy"],["SATURNINE","sluggish and sullen"],["SEDULOUS","diligent"],["SEROTINAL","of late summer"],["SIBILANT","hissing"],["STERTOROUS","snoring heavily"],["SUBFUSC","dusky, drab"],["SYLVAN","of the woods"],["TENEBROUS","dark, shadowy"],["THEWY","muscular"],["TURBID","cloudy with sediment"],["UMBRAGEOUS","shady; easily offended"],["UXORIOUS","overly fond of one's wife"],["VATIC","prophetic, oracular"],["VELUTINOUS","velvety"],["VERIDICAL","truthful"],["VERNAL","of spring"],["VESPERTINE","of the evening"],["VIRIDESCENT","greenish"],["VITUPERATIVE","bitterly abusive"],["VULPINE","foxlike"],["XERIC","very dry"],["ZOETIC","living, vital"],["LEONINE","lionlike"],["LUPINE","wolflike"],["URSINE","bearlike"],["PISCINE","fishlike"],["ANSERINE","gooselike"],["CORVINE","crowlike"],["HIRCINE","goatlike"],["OVINE","sheeplike"],["PORCINE","piglike"],["VESPINE","wasplike"],["LIMACINE","sluglike"],["PSITTACINE","parrotlike"]],"n":[["PETRICHOR","smell of rain on dry earth"],["BORBORYGMUS","stomach rumbling"],["APRICITY","the winter sun's warmth"],["VELLEITY","a wish with no effort"],["LIMERENCE","obsessive infatuation"],["QUIDNUNC","a nosy gossip"],["SYZYGY","celestial bodies aligning"],["LOGORRHEA","a nonstop flow of words"],["PULCHRITUDE","physical beauty"],["SUSURRUS","a whispering sound"],["DESUETUDE","a state of disuse"],["ZEITGEIST","spirit of the age"],["ACNESTIS","the unreachable itchy spot"],["AGELAST","one who never laughs"],["ANAGNORISIS","a moment of recognition"],["BALLYHOO","noisy publicity"],["BIBLIOPOLE","a seller of rare books"],["BLATHERSKITE","a blustering talker"],["BRUMMAGEM","cheap showy goods"],["CACHINNATION","loud laughter"],["CATACHRESIS","misuse of a word"],["CICERONE","a guide for sightseers"],["CLERISY","the learned class"],["COCKALORUM","a boastful little man"],["CYNOSURE","a center of attention"],["DEIPNOSOPHIST","a skilled dinner talker"],["ECDYSIAST","a striptease performer"],["EIDOLON","a phantom or ideal image"],["EMBONPOINT","plumpness"],["ENCOMIUM","formal high praise"],["EPIGONE","an inferior imitator"],["FARRAGO","a confused mixture"],["FLANEUR","an idle stroller"],["FRISSON","a sudden thrill"],["GALLIMAUFRY","a confused jumble; a hash"],["GLOSSOLALIA","speaking in tongues"],["GRIMALKIN","an old female cat"],["HAGIOGRAPHY","an idolizing biography"],["HOBBLEDEHOY","an awkward youth"],["IMBROGLIO","a tangled mess"],["JEREMIAD","a long bitter lament"],["KAKISTOCRACY","rule by the worst"],["LACUNA","a gap or missing part"],["LAGNIAPPE","a small bonus gift"],["LUCUBRATION","late-night study"],["MONDEGREEN","a misheard lyric"],["MOUNTEBANK","a swindling showman"],["MUMPSIMUS","a stubbornly kept error"],["NEPENTHE","a drug of forgetting"],["NIDUS","a breeding place"],["NOSTRUM","a quack remedy"],["OBLOQUY","public abuse"],["ONEIROMANCY","telling fortunes by dreams"],["OUBLIETTE","a dungeon with a trapdoor"],["PALIMPSEST","a reused manuscript"],["PANEGYRIC","a speech of high praise"],["PANJANDRUM","a pompous official"],["PARAPRAXIS","a slip of the tongue"],["PERSIFLAGE","light teasing banter"],["PHILTRUM","groove above the upper lip"],["PLEONASM","use of needless words"],["POLTROON","an utter coward"],["PSITHURISM","rustling of leaves"],["QUINCUNX","five arranged like dice"],["QUISLING","a traitor serving invaders"],["RODOMONTADE","boastful bluster"],["SALMAGUNDI","a mixed salad; a medley"],["SCHADENFREUDE","joy at others' misfortune"],["SCIOLIST","a faker of knowledge"],["SIMULACRUM","an imitation or likeness"],["SKULDUGGERY","underhanded dealing"],["SNOLLYGOSTER","a shrewd crooked politician"],["SOBRIQUET","a nickname"],["SOLECISM","a grammar blunder"],["SPRACHGEFUHL","a feel for language"],["SYNECDOCHE","a part standing for the whole"],["TATTERDEMALION","a ragged person"],["THAUMATURGE","a miracle worker"],["TINTINNABULATION","ringing of bells"],["TMESIS","splitting a word with another"],["TROGLODYTE","a cave dweller"],["ULLAGE","empty space in a bottle"],["VERISIMILITUDE","appearance of truth"],["WELTSCHMERZ","world-weary sadness"],["ZUGZWANG","being forced to move badly"],["ZEUGMA","one word governing two senses"],["AGLET","tip of a shoelace"],["FERRULE","metal cap on a pencil"],["GLABELLA","space between the eyebrows"],["LUNULE","pale crescent on a nail"],["NURDLE","a blob of toothpaste"],["TITTLE","the dot over an i"],["OCTOTHORPE","the # symbol"],["PILCROW","the paragraph mark"],["INTERROBANG","? and ! combined"],["VIBRISSA","a whisker"],["CRWTH","an old Welsh fiddle"],["MUNTIN","strip between window panes"],["ZARF","a holder for a hot cup"],["GRAWLIX","symbols for swearing"],["TSUNDOKU","unread books piling up"],["COLLYWOBBLES","a nervous stomachache"],["GONGOOZLER","an idle canal watcher"],["SNICKERSNEE","a large knife"],["BUMBERSHOOT","an umbrella"],["CALLITHUMP","a noisy mock parade"],["DONNYBROOK","a wild brawl"],["FOOFARAW","a fuss over nothing"],["CODSWALLOP","nonsense"],["FLAPDOODLE","foolish nonsense talk"],["MUGWUMP","a political fence-sitter"],["POPINJAY","a vain, showy person"],["RAPSCALLION","a mischievous rascal"],["SLUBBERDEGULLION","a filthy slob"]],"v":[["DEFENESTRATE","to throw out a window"],["TERGIVERSATE","to keep changing sides"],["ABSQUATULATE","to leave abruptly"],["ABNEGATE","to deny oneself"],["ADUMBRATE","to foreshadow faintly"],["ANIMADVERT","to remark critically"],["BLOVIATE","to talk pompously at length"],["BOWDLERIZE","to censor prudishly"],["CALUMNIATE","to slander falsely"],["CONFABULATE","to chat; to invent memories"],["DECOCT","to extract by boiling"],["DISCOMBOBULATE","to confuse utterly"],["EFFLORESCE","to burst into bloom"],["EXCOGITATE","to think out carefully"],["EXPATIATE","to speak at great length"],["EXPOSTULATE","to protest earnestly"],["FLUMMOX","to bewilder"],["FUSTIGATE","to beat with a club"],["GALUMPH","to move clumsily"],["HORNSWOGGLE","to swindle or trick"],["IMPRECATE","to call down a curse"],["INVEIGLE","to lure by flattery"],["MACERATE","to soften by soaking"],["MAUNDER","to ramble aimlessly"],["NICTITATE","to blink"],["OBNUBILATE","to cloud over"],["OPPUGN","to argue against"],["OSCULATE","to kiss"],["PALTER","to haggle or talk falsely"],["PANDICULATE","to stretch and yawn"],["PERAMBULATE","to stroll around"],["PEREGRINATE","to journey far"],["PETTIFOG","to quibble over trifles"],["PROPITIATE","to win over a god"],["QUAFF","to drink heartily"],["RATIOCINATE","to reason step by step"],["REIFY","to treat an idea as a thing"],["SCARIFY","to scratch the surface"],["STRIDULATE","to chirp by rubbing"],["TITIVATE","to spruce up"],["TITUBATE","to stagger"],["TRADUCE","to slander and shame"],["ULULATE","to howl or wail"],["VATICINATE","to prophesy"],["VELLICATE","to twitch or pluck"],["VITIATE","to spoil or weaken"],["ABSTERGE","to wipe clean"],["OBJURGATE","to scold sharply"],["SUBORN","to bribe into crime"],["EXCULPATE","to clear of guilt"],["DISSIMULATE","to conceal by pretense"],["LEVIGATE","to grind to fine powder"],["EXUVIATE","to shed a skin"],["DEHISCE","to split open when ripe"],["ESTIVATE","to sleep through summer"],["NIDIFY","to build a nest"],["MANUMIT","to free from slavery"],["EVISCERATE","to disembowel"],["FLOCCULATE","to form into clumps"],["SCRY","to see visions in a crystal"]]}];
@@ -157,7 +186,8 @@ const PCOL = ["#ff6b9d","#4dabf7","#69db7c","#ffa94d"];
 const NOTES = {
   solo: "Pop the bubble with the right meaning. 3 wrong answers and it's game over.",
   battle: "Pass the phone and take turns. A miss ends your turn. 3 misses and you're out. First to 10 wins.",
-  teams: "2 vs 2, taking turns. Each team shares 3 misses. First team to 10 wins."
+  teams: "2 vs 2, taking turns. Each team shares 3 misses. First team to 10 wins.",
+  online: ""
 };
 const $ = id => document.getElementById(id);
 const field = $("field");
@@ -390,6 +420,7 @@ function spawn(initial){
 
 function tap(b){
   audio();
+  if(mode === "online"){ onlineTap(b); return; }
   if(solved) return;
   const s = sides[turn];
   if(b.d === def){
@@ -505,6 +536,7 @@ function endGame(winner){
 /* ---------- loop ---------- */
 function loop(t){
   const dt = Math.min(.05, (t-last)/1000 || 0); last = t;
+  onlineTimerTick();
   if(running && !solved){
     const W = field.clientWidth;
     spawnT -= dt;
@@ -523,15 +555,278 @@ function loop(t){
 requestAnimationFrame(loop);
 window.addEventListener("resize", ()=>{ if(word) fitWord(); });
 
+/* ---------- online play: people on other phones ----------
+   The server (online-server folder, on Cloudflare) picks each word, checks answers and keeps score.
+   Its address goes in online-config.js. */
+const ON = { ws:null, closingOk:false, me:null, type:"1v1", kind:"find", level:0, quick:false, players:[], teams:null,
+             round:null, answered:false, done:new Set(), deadline:0, target:10, maxMiss:3, last:null, playing:false, code:"" };
+const OTYPES = { "1v1":"1 on 1", "2v2":"2 on 2", "ffa":"up to 4" };
+const TEAMC = ["#ff7b7b", "#4dabf7"], TEAMN = ["Red team", "Blue team"];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function onlineServer(){
+  let s = String(window.WPD_ONLINE_SERVER || "").trim().replace(/\/+$/, "");
+  if(!s) return "";
+  if(/^https?:\/\//i.test(s)) s = s.replace(/^http/i, "ws"); else if(!/^wss?:\/\//i.test(s)) s = "wss://" + s;
+  return s;
+}
+function myName(){
+  const n = ($("oName").value || "").replace(/[<>&"'`]/g, "").trim().slice(0, 12);
+  try{ localStorage.setItem("wpd_name", n); }catch(e){}
+  return n || "Player";
+}
+function newRoomCode(){ const L = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return Array.from({length:5}, () => L[Math.floor(Math.random()*L.length)]).join(""); }
+
+function onlineClose(){
+  ON.closingOk = true;
+  if(ON.ws){ try{ ON.ws.onclose = null; ON.ws.close(); }catch(e){} }
+  ON.ws = null;
+}
+function onlineConnect(path){
+  onlineClose();
+  let ws;
+  try{ ws = new WebSocket(onlineServer() + path); }catch(e){ return onlineProblem("Couldn't reach the online server. Check your internet and try again."); }
+  ON.ws = ws; ON.closingOk = false;
+  let opened = false;
+  ws.onopen = () => { opened = true; };
+  ws.onmessage = ev => { let m; try{ m = JSON.parse(ev.data); }catch(e){ return; } if(ws === ON.ws) onlineMessage(m); };
+  ws.onclose = () => {
+    if(ws !== ON.ws) return;
+    ON.ws = null;
+    if(ON.closingOk) return;
+    if(ON.playing) onlineDropped();
+    else onlineProblem(opened ? "The connection dropped. Try again." : "Couldn't reach the online server. Check your internet and try again.");
+  };
+}
+
+/* the waiting card */
+function showWait(title, text, opts = {}){
+  $("wTitle").textContent = title;
+  $("wText").textContent = text || "";
+  $("wCode").textContent = opts.code || ""; $("wCode").classList.toggle("hide", !opts.code);
+  $("wList").innerHTML = opts.list || "";
+  $("wStart").classList.toggle("hide", !opts.start);
+  $("wCancel").textContent = opts.cancel || "Cancel";
+  $("overlay").classList.add("hide"); $("end").classList.remove("show");
+  $("wait").classList.add("show");
+}
+function hideWait(){ $("wait").classList.remove("show"); }
+function onlineProblem(msg){ onlineClose(); ON.playing = false; showWait("Couldn't connect", msg, { cancel:"Back" }); }
+
+/* menu actions */
+function onlineLevel(level){
+  if(!onlineServer()) return showWait("Online play isn't switched on yet", "The online server hasn't been set up for this copy of the game.", { cancel:"Back" });
+  ON.level = level;
+  if(ON.kind === "find") onlineFind(); else onlineCreate();
+}
+function onlineFind(){
+  ON.last = { kind:"find", type:ON.type, level:ON.level };
+  ON.quick = true;
+  showWait("Finding players…", `Looking for people playing ${OTYPES[ON.type]} on ${LEVELS[ON.level]}.`);
+  onlineConnect(`/match?mode=${ON.type}&level=${ON.level}&name=${encodeURIComponent(myName())}`);
+}
+function onlineCreate(){
+  ON.last = { kind:"friends", type:ON.type, level:ON.level };
+  ON.quick = false; ON.code = newRoomCode();
+  showWait("Starting your game…", "");
+  onlineConnect(`/room/${ON.code}?create=1&mode=${ON.type}&level=${ON.level}&name=${encodeURIComponent(myName())}`);
+}
+function onlineJoin(){
+  if(!onlineServer()) return showWait("Online play isn't switched on yet", "The online server hasn't been set up for this copy of the game.", { cancel:"Back" });
+  const code = ($("oCode").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if(code.length < 4) { $("oCode").focus(); return; }
+  ON.last = { kind:"join" }; ON.quick = false; ON.code = code;
+  showWait("Joining…", `Game ${code}`);
+  onlineConnect(`/room/${code}?name=${encodeURIComponent(myName())}`);
+}
+function onlineCancel(){ onlineClose(); ON.playing = false; hideWait(); toMenu(); }
+
+/* messages from the server */
+function onlineMessage(m){
+  if(m.t === "queue"){
+    const more = Math.max(0, m.need - m.waiting);
+    $("wText").textContent = `Looking for people playing ${OTYPES[ON.type]} on ${LEVELS[ON.level]}. ` +
+      (m.waiting > 1 ? `${m.waiting} here so far, waiting for ${more} more.` : "Waiting for someone to join…") +
+      (ON.type === "ffa" && m.waiting >= m.min ? " Starting soon even if no one else comes." : "");
+  }
+  else if(m.t === "matched"){
+    ON.closingOk = true; const name = encodeURIComponent(myName());
+    showWait("Players found!", "Connecting…");
+    setTimeout(() => onlineConnect(`/room/${m.room}?quick=1&mode=${m.mode}&level=${m.level}&size=${m.size}&name=${name}`), 50);
+  }
+  else if(m.t === "lobby"){
+    ON.me = m.you; ON.type = m.mode; ON.level = m.level; ON.players = m.players;
+    const list = m.players.map(p => `<div><span style="font-weight:800;${p.team!=null ? "color:"+TEAMC[p.team] : ""}">${esc(p.name)}${p.id===m.you ? " (you)" : ""}</span><span>${p.team!=null ? TEAMN[p.team] : (p.id===m.host ? "host" : "")}</span></div>`).join("");
+    const more = m.need - m.players.length;
+    const canStart = !m.quick && m.mode === "ffa" && m.host === m.you && m.players.length >= m.min;
+    if(m.quick) showWait("Players found!", "Starting…", { list });
+    else showWait(m.host === m.you ? "Your game code" : "You're in!",
+      (m.host === m.you ? "Friends tap Online → Play friends, type this code and tap Join. " : "") +
+      `${OTYPES[m.mode]} on ${LEVELS[m.level]}. ` + (more > 0 ? `Waiting for ${more} more…` : "Starting…") +
+      (canStart ? " Or start now with who's here." : ""),
+      { code:m.code, list, start:canStart });
+  }
+  else if(m.t === "cancelled"){
+    if(ON.last && ON.last.kind === "find"){ showWait("Finding players…", m.msg); setTimeout(onlineFind, 800); }
+    else onlineProblem(m.msg);
+  }
+  else if(m.t === "error"){ ON.closingOk = true; onlineProblem(m.msg); }
+  else if(m.t === "start") onlineStart(m);
+  else if(m.t === "round") onlineRound(m);
+  else if(m.t === "ack") onlineAck(m);
+  else if(m.t === "answered"){ ON.done.add(m.id); renderOnlineBoard(); }
+  else if(m.t === "result") onlineResult(m);
+  else if(m.t === "left"){ ON.players.forEach(p => { if(p.id === m.id){ p.gone = true; p.out = true; } }); renderOnlineBoard(); flashAsk(`${m.name} left the game.`); }
+  else if(m.t === "over") onlineOver(m);
+}
+
+function onlineStart(m){
+  hideWait(); game++;
+  ON.playing = true; ON.players = m.players; ON.teams = m.teams; ON.target = m.target; ON.maxMiss = m.maxMiss; ON.done = new Set();
+  lvl = m.level; word = ""; def = ""; solved = true; running = true;
+  $("overlay").classList.add("hide"); $("end").classList.remove("show"); $("cheer").classList.remove("show"); $("turn").classList.remove("show");
+  clearField(); $("word").innerHTML = "&nbsp;";
+  $("ask").textContent = `${OTYPES[m.mode] === "up to 4" ? m.players.length + " players" : OTYPES[m.mode]} · first to ${m.target} · get ready…`;
+  $("levelPill").textContent = LEVELS[lvl];
+  renderOnlineBoard();
+}
+
+function onlineRound(m){
+  $("cheer").classList.remove("show");
+  ON.round = m; ON.done = new Set(); ON.answered = !!m.watching;
+  ON.deadline = performance.now() + m.ms;
+  word = m.word; def = ""; pool = m.choices.slice(); ruled = new Set(); solved = false;
+  $("ask").textContent = m.watching ? "You're out. Watching the others…" : "What does this word mean?";
+  $("word").textContent = word; fitWord();
+  clearField();
+  const n = lanes().n;
+  for(let i=0;i<Math.min(n, pool.length);i++) spawn(true);
+  spawnT = 1.2;
+  if(m.watching) bubbles.forEach(b => b.el.classList.add("out"));
+  renderOnlineBoard();
+  setTimeout(sayWord, 300);
+}
+
+function onlineTap(b){
+  if(solved || ON.answered || !ON.round) return;
+  ON.answered = true;
+  const i = ON.round.choices.indexOf(b.d);
+  if(ON.ws) ON.ws.send(JSON.stringify({ t:"answer", n:ON.round.n, i }));
+  b.el.classList.add("picked");
+  bubbles.forEach(x => { if(x !== b) x.el.classList.add("out"); });
+  $("ask").textContent = "Answer sent…";
+}
+function onlineAck(m){
+  if(m.ok){ popSound(); buzz(15); $("ask").textContent = (m.fast ? "Right, and fastest! +2" : "Right! +1") + " · waiting for the others…"; }
+  else { softBoop(); buzz(60); $("ask").textContent = "Not that one. Waiting for the others…"; }
+}
+
+function onlineResult(m){
+  solved = true; ON.round = null;
+  def = m.def; ON.players = m.players; ON.teams = m.teams;
+  const mine = m.answers.find(a => a.id === ON.me);
+  const ok = !!(mine && mine.ok);
+  if(ok) winSound();
+  const c = $("cheer");
+  c.classList.toggle("miss", !!mine && !ok);
+  c.querySelector(".w").textContent = (mine && !ok ? "✖ " : "") + word;
+  c.querySelector(".d").textContent = def;
+  const who = m.answers.map(a => {
+    const p = m.players.find(x => x.id === a.id) || { name:"?" };
+    const nm = a.id === ON.me ? "You" : p.name;
+    return `${nm} ${a.ok ? (a.fast ? "✓ +2" : "✓ +1") : (a.timedOut ? "⏱" : "✖")}`;
+  }).join("   ");
+  c.querySelector(".sum").textContent = who;
+  c.classList.add("show");
+  Speech.say(word.toLowerCase() + ". " + def + ".", {rate:.9});
+  const g = game;
+  bubbles.slice().forEach((bb,i) => setTimeout(() => { if(g===game && bubbles.includes(bb)) popAt(bb); }, 150 + i*90));
+  ON.done = new Set();
+  renderOnlineBoard();
+  $("levelPill").textContent = LEVELS[lvl];
+  if(mine && !mine.ok && m.players.find(p => p.id === ON.me && p.out)) $("ask").textContent = "That was your 3rd miss. You're out, but you can keep watching.";
+}
+
+function onlineOver(m){
+  ON.closingOk = true; ON.playing = false;
+  setTimeout(() => { onlineClose(); }, 300);
+  running = false; solved = true; game++;
+  const meP = m.players.find(p => p.id === ON.me) || {};
+  const w = m.winner || {};
+  let title;
+  if(w.kind === "draw") title = "It's a draw!";
+  else if(w.kind === "team") title = meP.team === w.team ? "🏆 Your team wins!" : `${w.name} wins`;
+  else title = w.id === ON.me ? "🏆 You win!" : `${w.name} wins`;
+  $("endTitle").textContent = title;
+  $("endText").textContent = w.kind === "draw" ? "Tied on points." : (w.last ? "Last one standing." : `First to ${ON.target} on ${LEVELS[lvl]}.`);
+  let rows = "";
+  if(m.teams) rows += m.teams.map((t,i) => `<div><span style="color:${TEAMC[i]};font-weight:800">${t.name}</span><span>${t.score} points</span></div>`).join("");
+  rows += m.players.slice().sort((a,b) => b.score - a.score).map(p =>
+    `<div><span style="font-weight:800;${p.team!=null ? "color:"+TEAMC[p.team] : ""}">${esc(p.id===ON.me ? p.name+" (you)" : p.name)}${p.gone ? " · left" : ""}</span><span>${p.score} pts · ${p.strikes} missed</span></div>`).join("");
+  $("endList").innerHTML = rows;
+  $("againBtn").textContent = ON.last && ON.last.kind === "find" ? "Find another game" : "Back to online";
+  if(title.startsWith("🏆")) winSound();
+  setTimeout(() => { $("cheer").classList.remove("show"); clearField(); $("end").classList.add("show"); }, 600);
+}
+
+function onlineDropped(){
+  ON.playing = false; running = false; solved = true; game++;
+  $("endTitle").textContent = "Connection lost";
+  $("endText").textContent = "The game couldn't stay connected. Check your internet and try again.";
+  $("endList").innerHTML = "";
+  $("againBtn").textContent = "Back to online";
+  $("cheer").classList.remove("show"); clearField();
+  $("end").classList.add("show");
+}
+
+function flashAsk(t){ const a = $("ask"), old = a.textContent; a.textContent = t; setTimeout(() => { if(a.textContent === t) a.textContent = old; }, 2500); }
+
+function renderOnlineBoard(){
+  let html = "";
+  if(ON.teams) html += ON.teams.map((t,i) => `<div class="chip${t.out ? " dead" : ""}" style="--c:${TEAMC[i]}"><i></i>${TEAMN[i].split(" ")[0]} <b>${t.score}</b></div>`).join("");
+  html += ON.players.map(p => {
+    const col = p.team != null ? TEAMC[p.team] : PCOL[(p.id-1) % PCOL.length];
+    const mark = ON.done.has(p.id) ? " ✓" : "";
+    return `<div class="chip${p.id===ON.me ? " on" : ""}${p.out ? " dead" : ""}" style="--c:${col}"><i></i>${esc(p.id===ON.me ? "You" : p.name)}${mark} <b>${p.score}</b>` +
+      `<span class="ss">${[0,1,2].map(k=>`<span class="s${k<p.strikes?" x":""}"></span>`).join("")}</span></div>`;
+  }).join("");
+  $("board").innerHTML = html;
+}
+
+function onlineTimerTick(){
+  if(mode !== "online" || !ON.round || solved) return;
+  const left = Math.max(0, Math.ceil((ON.deadline - performance.now()) / 1000));
+  $("levelPill").textContent = "⏱ " + left;
+  if(left <= 0 && !ON.answered){ ON.answered = true; bubbles.forEach(x => x.el.classList.add("out")); $("ask").textContent = "Time's up!"; }
+}
+
+function onlineAgain(){
+  $("end").classList.remove("show");
+  if(ON.last && ON.last.kind === "find"){ ON.type = ON.last.type; ON.level = ON.last.level; onlineFind(); }
+  else toMenu();
+}
+
+function setOnlineType(t){ ON.type = t; document.querySelectorAll("#oTypeSeg button").forEach(b => b.classList.toggle("on", b.dataset.otype === t)); onlineNote(); }
+function setOnlineKind(k){ ON.kind = k; document.querySelectorAll("#oKindSeg button").forEach(b => b.classList.toggle("on", b.dataset.okind === k)); $("oJoinRow").hidden = k !== "friends"; onlineNote(); }
+function onlineNote(){
+  if(mode !== "online") return;
+  $("modeNote").textContent = !onlineServer() ? "Online play isn't switched on in this copy of the game yet."
+    : ON.kind === "find" ? `Tap a level to play ${OTYPES[ON.type]} against anyone online with the app.`
+    : `Tap a level to start a private ${OTYPES[ON.type]} game and get a code for your friends, or join a friend's game with their code.`;
+}
+
 /* ---------- menu ---------- */
 document.querySelectorAll("[data-lvl]").forEach(btn=>btn.addEventListener("click",()=>{
-  audio(); Speech.unlock(); startGame(+btn.dataset.lvl);
+  audio(); Speech.unlock();
+  if(mode === "online") return onlineLevel(+btn.dataset.lvl);
+  startGame(+btn.dataset.lvl);
 }));
 function setMode(m){
   mode = m;
   document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
   $("nSeg").hidden = m !== "battle";
   $("modeNote").textContent = NOTES[m];
+  $("onlineBox").hidden = m !== "online";
+  onlineNote();
 }
 document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick = ()=>setMode(b.dataset.mode));
 document.querySelectorAll("#nSeg button").forEach(b=>b.onclick = ()=>{
@@ -550,11 +845,18 @@ setMode("solo");
   const paint = () => letters.forEach((el,i) => el.style.color = LOGO[(i + shift) % LOGO.length]);
   paint(); setInterval(() => { shift++; paint(); }, 1800);
 })();
-function toMenu(){ Speech.stop(); showVoiceInfo(); running = false; solved = true; game++; clearField();
+function toMenu(){ if(mode === "online"){ onlineClose(); ON.playing = false; ON.round = null; hideWait(); } $("againBtn").textContent = "Start over"; Speech.stop(); showVoiceInfo(); running = false; solved = true; game++; clearField();
   $("cheer").classList.remove("show"); $("turn").classList.remove("show"); $("end").classList.remove("show"); $("overlay").classList.remove("hide"); }
 $("menuBtn").onclick = toMenu;
 $("endMenuBtn").onclick = toMenu;
-$("againBtn").onclick = ()=>{ audio(); Speech.unlock(); startGame(lvl); };
+$("againBtn").onclick = ()=>{ audio(); Speech.unlock(); if(mode === "online") return onlineAgain(); startGame(lvl); };
+$("wCancel").onclick = onlineCancel;
+$("wStart").onclick = ()=>{ if(ON.ws) ON.ws.send(JSON.stringify({ t:"start" })); $("wStart").classList.add("hide"); };
+$("oJoin").onclick = ()=>{ audio(); Speech.unlock(); onlineJoin(); };
+$("oCode").addEventListener("input", ()=>{ $("oCode").value = $("oCode").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+document.querySelectorAll("#oTypeSeg button").forEach(b => b.onclick = ()=>setOnlineType(b.dataset.otype));
+document.querySelectorAll("#oKindSeg button").forEach(b => b.onclick = ()=>setOnlineKind(b.dataset.okind));
+try{ $("oName").value = localStorage.getItem("wpd_name") || ""; }catch(e){}
 $("turn").addEventListener("pointerdown", e=>{ e.preventDefault(); audio(); Speech.unlock(); if(running) newWord(); });
 $("sayBtn").onclick = ()=>{ audio(); Speech.unlock(); if(word && !solved) sayWord(); };
 $("voiceFix").onclick = ()=> Speech.openInstall();
